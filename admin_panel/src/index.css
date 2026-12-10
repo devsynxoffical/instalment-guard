@@ -85,8 +85,8 @@ body {
 }
 
 .input-field:focus {
-  border-color: var(--teal-primary);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+  border-color: var(--amber-primary);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
 }
 
 .input-field::placeholder {

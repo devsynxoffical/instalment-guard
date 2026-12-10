@@ -751,6 +751,21 @@ app.post('/api/contracts/upload-document', async (req, res) => {
   }
 });
 
+// POST Record Installment Payment
+app.post('/api/payments', async (req, res) => {
+  try {
+    const { contractId, amount, method, reference, performerName, role } = req.body;
+    const result = await store.recordPayment(contractId, amount, method, reference, performerName, role);
+    if (!result) {
+      return res.status(404).json({ success: false, message: `Contract ${contractId} not found.` });
+    }
+    io.emit('contract_updated', result.contract);
+    res.json({ success: true, data: result });
+  } catch (e) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
 // POST Dispatch Admin Command (RESTRICT_DEVICE, REMOVE_RESTRICTION, SYNC_DEVICE, HIDE_APP, UNHIDE_APP, WIPE_DEVICE)
 app.post('/api/commands/dispatch', async (req, res) => {
   try {

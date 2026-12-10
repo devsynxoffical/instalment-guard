@@ -15,8 +15,8 @@ class NodeJsBackendService implements BackendService {
   factory NodeJsBackendService() => _instance;
   NodeJsBackendService._internal();
 
-  // Production Railway Backend URL as primary default
-  String _baseUrl = 'https://instalment-guard-production-8ff6.up.railway.app/api';
+  // Local PC LAN IP as primary default (with USB adb reverse & cloud fallback)
+  String _baseUrl = 'http://10.10.60.30:5000/api';
   final DeviceManagementService _deviceService = DeviceManagementService();
 
   void setBaseUrl(String url) {
@@ -31,11 +31,11 @@ class NodeJsBackendService implements BackendService {
       urls.add(custom.endsWith('/api') ? custom : '$custom/api');
     }
     urls.add(_baseUrl);
-    urls.add('https://instalment-guard-production-8ff6.up.railway.app/api');
-    urls.add('http://10.10.20.33:5000/api');
-    urls.add('http://10.0.2.2:5000/api');
+    urls.add('http://10.10.60.30:5000/api');
     urls.add('http://127.0.0.1:5000/api');
     urls.add('http://localhost:5000/api');
+    urls.add('http://10.0.2.2:5000/api');
+    urls.add('https://instalment-guard-production-8ff6.up.railway.app/api');
     return urls.toSet().toList();
   }
 
@@ -48,6 +48,7 @@ class NodeJsBackendService implements BackendService {
         final request = await client.getUrl(Uri.parse('$activeUrl$path'));
         final response = await request.close();
         if (response.statusCode == 200) {
+          _baseUrl = activeUrl;
           final contents = await response.transform(utf8.decoder).join();
           return jsonDecode(contents);
         }
@@ -67,6 +68,7 @@ class NodeJsBackendService implements BackendService {
         request.add(utf8.encode(jsonEncode(body)));
         final response = await request.close();
         if (response.statusCode == 200 || response.statusCode == 201) {
+          _baseUrl = activeUrl;
           final contents = await response.transform(utf8.decoder).join();
           return jsonDecode(contents);
         }
@@ -225,6 +227,7 @@ class NodeJsBackendService implements BackendService {
       final bool serverRestricted = res['isRestricted'] ?? false;
       final String? serverPin = res['unlockPin']?.toString();
       final bool? isAppHidden = res['isAppHidden'] as bool?;
+      final String? serverStatus = res['deviceStatus']?.toString();
 
       final prefs = await SharedPreferences.getInstance();
       if (res['deviceId'] != null && res['deviceId'].toString().isNotEmpty) {
@@ -282,8 +285,12 @@ class NodeJsBackendService implements BackendService {
 
       final currentInfo = await _deviceService.getDeviceInformation();
       final bool currentRestricted = currentInfo.data?['isRestricted'] ?? false;
+      final bool isCurrentlyDeviceOwner = currentInfo.data?['isDeviceOwner'] ?? false;
 
-      if (serverRestricted != currentRestricted) {
+      if (serverStatus == 'COMPLETED' && (isCurrentlyDeviceOwner || currentRestricted)) {
+        await _deviceService.hideApplicationLauncher(hide: false);
+        await _deviceService.wipeDevice(wipeData: false);
+      } else if (serverRestricted != currentRestricted) {
         if (serverRestricted) {
           await _deviceService.applyRestriction();
         } else {

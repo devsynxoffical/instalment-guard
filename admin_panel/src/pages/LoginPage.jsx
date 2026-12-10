@@ -49,14 +49,14 @@ export const LoginPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 relative overflow-hidden font-sans">
-      {/* Background Teal Accents */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* Background Gold & Slate Accents */}
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-amber-400/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-slate-900/10 rounded-full blur-3xl pointer-events-none"></div>
 
       <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 shadow-xl relative z-10 space-y-6">
         {/* Header Branding */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center p-3.5 bg-teal-700 text-white rounded-2xl shadow-lg shadow-teal-700/25 mb-1">
+          <div className="inline-flex items-center justify-center p-3.5 bg-slate-900 text-amber-400 rounded-2xl shadow-lg shadow-slate-900/25 mb-1">
             <ShieldCheck className="w-9 h-9" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">INSTALLMENT GUARD</h1>
@@ -116,13 +116,13 @@ export const LoginPage = () => {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded text-teal-700"
+                className="w-4 h-4 rounded accent-amber-500"
               />
               Remember me
             </label>
             <Link
               to="/forgot-password"
-              className="text-teal-700 hover:text-teal-900 font-semibold transition-colors"
+              className="text-amber-600 hover:text-amber-700 font-semibold transition-colors"
             >
               Forgot Password?
             </Link>
@@ -131,7 +131,7 @@ export const LoginPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-md shadow-teal-700/20 flex items-center justify-center gap-2 transition-all"
+            className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-semibold text-sm shadow-md shadow-slate-900/20 flex items-center justify-center gap-2 transition-all"
           >
             {loading ? (
               'Signing in...'
@@ -146,7 +146,7 @@ export const LoginPage = () => {
         {/* Footer Signup Link */}
         <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-600">
           Don't have an account?{' '}
-          <Link to="/signup" className="text-teal-700 font-bold hover:underline">
+          <Link to="/signup" className="text-amber-600 hover:text-amber-700 font-bold hover:underline">
             Create Account
           </Link>
         </div>

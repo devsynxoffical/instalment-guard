@@ -22,10 +22,12 @@ export const NewPaymentPage = () => {
   const contract = contracts.find((c) => c.contractId === selectedContractId) || contracts[0];
 
   useEffect(() => {
-    if (contract) {
-      setAmount(contract.monthlyInstallment || '5000');
+    const found = contracts.find((c) => c.contractId === selectedContractId) || contracts[0];
+    if (found) {
+      setAmount(found.monthlyInstallment || '5000');
     }
-  }, [selectedContractId, contract]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedContractId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

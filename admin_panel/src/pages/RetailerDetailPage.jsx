@@ -25,7 +25,7 @@ export const RetailerDetailPage = () => {
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('devices');
-  const retailer = retailers.find((r) => r.id === retailerId) || retailers[0];
+  const retailer = retailers.find((r) => r.id === retailerId);
 
   if (!retailer) {
     return (

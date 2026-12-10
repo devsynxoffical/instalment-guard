@@ -34,12 +34,12 @@ export const ForgotPasswordPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 relative overflow-hidden font-sans">
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-amber-400/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-slate-900/10 rounded-full blur-3xl pointer-events-none"></div>
 
       <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 shadow-xl relative z-10 space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center p-3.5 bg-teal-700 text-white rounded-2xl shadow-lg shadow-teal-700/25 mb-1">
+          <div className="inline-flex items-center justify-center p-3.5 bg-slate-900 text-amber-400 rounded-2xl shadow-lg shadow-slate-900/25 mb-1">
             <ShieldCheck className="w-9 h-9" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">INSTALLMENT GUARD</h1>
@@ -50,8 +50,8 @@ export const ForgotPasswordPage = () => {
         </div>
 
         {sent ? (
-          <div className="p-4 bg-teal-50 border border-teal-200 rounded-2xl text-center space-y-3">
-            <div className="text-xs text-teal-800 font-medium leading-relaxed">
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-center space-y-3">
+            <div className="text-xs text-amber-900 font-medium leading-relaxed">
               Check your inbox at <strong>{email}</strong> for password recovery link.
             </div>
             <Link
@@ -81,7 +81,7 @@ export const ForgotPasswordPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-md shadow-teal-700/20 flex items-center justify-center gap-2 transition-all"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-semibold text-sm shadow-md shadow-slate-900/20 flex items-center justify-center gap-2 transition-all"
             >
               {loading ? (
                 'Sending Link...'
@@ -95,7 +95,7 @@ export const ForgotPasswordPage = () => {
         )}
 
         <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-600">
-          <Link to="/login" className="text-teal-700 font-semibold inline-flex items-center gap-1.5 hover:underline">
+          <Link to="/login" className="text-amber-600 hover:text-amber-700 font-semibold inline-flex items-center gap-1.5 hover:underline">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Login
           </Link>
         </div>

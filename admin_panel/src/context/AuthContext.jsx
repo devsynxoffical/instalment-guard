@@ -479,7 +479,12 @@ export const AuthProvider = ({ children }) => {
     };
     setAuditLogs((prev) => [logItem, ...prev]);
 
-    retailerService.allocateCredits(retailerId, countNum, reason, performer).catch(() => {});
+    const updatedRetailer = await retailerService.allocateCredits(retailerId, countNum, reason, performer);
+    if (updatedRetailer) {
+      setRetailers((prev) =>
+        prev.map((r) => (r.id === retailerId ? updatedRetailer : r))
+      );
+    }
     return true;
   };
 
@@ -770,8 +775,13 @@ export const AuthProvider = ({ children }) => {
     };
     setAuditLogs((prev) => [logItem, ...prev]);
 
-    paymentService.recordPayment(contractId, payAmount, method, reference, performer, role).catch(() => {});
-    return paymentItem;
+    const result = await paymentService.recordPayment(contractId, payAmount, method, reference, performer, role);
+    if (result?.contract) {
+      setContracts((prev) =>
+        prev.map((c) => (c.contractId === contractId ? result.contract : c))
+      );
+    }
+    return result?.payment || paymentItem;
   };
 
   const markNotificationRead = (notifId) => {

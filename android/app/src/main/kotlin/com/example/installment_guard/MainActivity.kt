@@ -121,25 +121,16 @@ class MainActivity : FlutterActivity() {
                     android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
                 )
 
-                if (!isAlreadyLocked()) {
-                    if (policyService.isManagedDevice()) {
-                        try {
-                            dpm.setLockTaskPackages(adminComponent, arrayOf(packageName))
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                                dpm.setLockTaskFeatures(adminComponent, android.app.admin.DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
-                            }
-                            startLockTask()
-                            Log.i("MainActivity", "Silent LockTask enforced via Device Owner.")
-                        } catch (e: Exception) {
-                            Log.w("MainActivity", "Failed setting DPM lock task packages/features: ${e.message}")
+                if (!isAlreadyLocked() && policyService.isManagedDevice()) {
+                    try {
+                        dpm.setLockTaskPackages(adminComponent, arrayOf(packageName))
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                            dpm.setLockTaskFeatures(adminComponent, android.app.admin.DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
                         }
-                    } else {
-                        try {
-                            startLockTask()
-                            Log.i("MainActivity", "Standard LockTask requested for non-managed device.")
-                        } catch (e: Exception) {
-                            Log.w("MainActivity", "Failed to start standard lock task: ${e.message}")
-                        }
+                        startLockTask()
+                        Log.i("MainActivity", "Silent LockTask enforced via Device Owner.")
+                    } catch (e: Exception) {
+                        Log.w("MainActivity", "Failed setting DPM lock task packages/features: ${e.message}")
                     }
                 }
             } else {

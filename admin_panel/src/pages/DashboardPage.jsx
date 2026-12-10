@@ -55,8 +55,8 @@ export const DashboardPage = () => {
   const overdueContractsCount = contracts.filter((c) => c.status === 'RESTRICTED' || c.status === 'OVERDUE').length;
   const totalCollections = payments.reduce((acc, p) => acc + (p.amount || 0), 0);
   const totalRemainingBalance = contracts.reduce((acc, c) => acc + (c.remainingBalance || 0), 0);
-  const totalPortfolioValue = totalCollections + totalRemainingBalance;
-  const collectionRate = totalPortfolioValue > 0 ? Math.round((totalCollections / totalPortfolioValue) * 100) : 100;
+  const totalPortfolioValue = contracts.reduce((acc, c) => acc + (c.totalPrice || c.remainingBalance || 0), 0);
+  const collectionRate = totalPortfolioValue > 0 ? Math.min(100, Math.round((totalCollections / totalPortfolioValue) * 100)) : 100;
 
   const totalDistributedCredits = retailers.reduce((acc, r) => acc + (r.credits || 0), 0);
   const availableCredits = role === 'SUPER_ADMIN' ? `${totalDistributedCredits} Distributed` : `${activeRetailer?.credits || 0} Credits`;

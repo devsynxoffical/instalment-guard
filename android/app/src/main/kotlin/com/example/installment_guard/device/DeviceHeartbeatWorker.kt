@@ -21,7 +21,7 @@ class DeviceHeartbeatWorker(
     companion object {
         private const val TAG = "DeviceHeartbeatWorker"
         const val WORK_NAME = "InstallmentGuardHeartbeatWorker"
-        private const val DEFAULT_SERVER_URL = "https://instalment-guard-production-8ff6.up.railway.app/api"
+        private const val DEFAULT_SERVER_URL = "http://10.10.60.30:5000/api"
     }
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -32,6 +32,7 @@ class DeviceHeartbeatWorker(
             if (policyService.isManagedDevice()) {
                 policyService.applyPolicyRestrictions()
             }
+            RestrictionForegroundService.startService(applicationContext)
 
             val deviceData = policyService.getDeviceInformation()
             val deviceId = deviceData["deviceId"]?.toString() ?: "UNKNOWN_DEVICE"
@@ -53,40 +54,43 @@ class DeviceHeartbeatWorker(
         try {
             val prefs = applicationContext.getSharedPreferences("installment_guard_admin_prefs", Context.MODE_PRIVATE)
             val custom = prefs.getString("custom_server_ip", null)
-            val baseServer = when {
-                !custom.isNullOrBlank() -> if (custom.endsWith("/api")) custom else "$custom/api"
-                else -> DEFAULT_SERVER_URL
+            val candidateUrls = mutableListOf<String>()
+            if (!custom.isNullOrBlank()) {
+                candidateUrls.add(if (custom.endsWith("/api")) custom else "$custom/api")
             }
-            val serverUrlStr = "$baseServer/devices/$deviceId/telemetry"
-            val url = URL(serverUrlStr)
-            val conn = url.openConnection() as HttpURLConnection
-            conn.requestMethod = "POST"
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.connectTimeout = 5000
-            conn.readTimeout = 5000
-            conn.doOutput = true
+            candidateUrls.add(DEFAULT_SERVER_URL)
+            candidateUrls.add("http://127.0.0.1:5000/api")
+            candidateUrls.add("https://instalment-guard-production-8ff6.up.railway.app/api")
 
             val jsonBody = JSONObject()
             for ((key, value) in deviceData) {
                 jsonBody.put(key, value)
             }
+            val payloadStr = jsonBody.toString()
 
-            val writer = OutputStreamWriter(conn.outputStream)
-            writer.write(jsonBody.toString())
-            writer.flush()
-            writer.close()
+            var responseBody: String? = null
+            for (baseServer in candidateUrls.distinct()) {
+                try {
+                    val conn = URL("$baseServer/devices/$deviceId/telemetry").openConnection() as HttpURLConnection
+                    conn.requestMethod = "POST"
+                    conn.setRequestProperty("Content-Type", "application/json")
+                    conn.connectTimeout = 3000
+                    conn.readTimeout = 3000
+                    conn.doOutput = true
 
-            val responseCode = conn.responseCode
-            if (responseCode == 200 || responseCode == 201) {
-                val reader = BufferedReader(InputStreamReader(conn.inputStream))
-                val sb = StringBuilder()
-                var line: String?
-                while (reader.readLine().also { line = it } != null) {
-                    sb.append(line)
-                }
-                reader.close()
+                    OutputStreamWriter(conn.outputStream).use { it.write(payloadStr) }
+                    val code = conn.responseCode
+                    if (code == 200 || code == 201) {
+                        responseBody = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
+                        conn.disconnect()
+                        break
+                    }
+                    conn.disconnect()
+                } catch (_: Exception) {}
+            }
 
-                val resJson = JSONObject(sb.toString())
+            if (responseBody != null) {
+                val resJson = JSONObject(responseBody)
                 val isServerRestricted = resJson.optBoolean("isRestricted", false)
                 val currentLocalRestricted = policyService.isDeviceRestricted()
 
@@ -120,9 +124,8 @@ class DeviceHeartbeatWorker(
                     }
                 }
             } else {
-                Log.w(TAG, "Native heartbeat server returned HTTP $responseCode")
+                Log.w(TAG, "Native heartbeat sync unreachable on all URLs")
             }
-            conn.disconnect()
         } catch (e: Exception) {
             Log.w(TAG, "Native HTTP heartbeat sync failed: ${e.message}")
         }

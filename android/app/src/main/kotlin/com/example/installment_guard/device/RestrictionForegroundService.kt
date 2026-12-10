@@ -28,6 +28,8 @@ class RestrictionForegroundService : Service() {
         private const val NOTIF_ID = 9999
         @Volatile
         private var isSyncLoopRunning = false
+        @Volatile
+        private var cachedWorkingUrl: String? = null
 
         fun startService(context: Context) {
             try {
@@ -58,7 +60,7 @@ class RestrictionForegroundService : Service() {
             Thread {
                 performBackgroundSync()
             }.start()
-            handler.postDelayed(this, 5000) // Poll server every 5 seconds in background
+            handler.postDelayed(this, 2000) // Poll server every 2 seconds for instant hide/unhide & lock/unlock
         }
     }
 
@@ -108,35 +110,65 @@ class RestrictionForegroundService : Service() {
             val devInfo = policyService.getDeviceInformation()
             val deviceId = devInfo["deviceId"]?.toString() ?: return
 
-            // Native HTTP call to live Node.js REST API
+            // Native HTTP call to live Node.js REST API (try LAN, USB adb reverse, then cloud fallback)
             val prefs = getSharedPreferences("installment_guard_admin_prefs", Context.MODE_PRIVATE)
             val custom = prefs.getString("custom_server_ip", null)
-            val baseServer = when {
-                !custom.isNullOrBlank() -> if (custom.endsWith("/api")) custom else "$custom/api"
-                else -> "https://instalment-guard-production-8ff6.up.railway.app/api"
+            val candidateUrls = mutableListOf<String>()
+            if (!custom.isNullOrBlank()) {
+                candidateUrls.add(if (custom.endsWith("/api")) custom else "$custom/api")
             }
-            val serverUrl = "$baseServer/devices/$deviceId/telemetry"
-            val url = URL(serverUrl)
-            val conn = url.openConnection() as HttpURLConnection
-            conn.requestMethod = "POST"
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.doOutput = true
-            conn.connectTimeout = 3000
-            conn.readTimeout = 3000
+            cachedWorkingUrl?.let { candidateUrls.add(it) }
+            candidateUrls.add("http://10.10.60.30:5000/api")
+            candidateUrls.add("http://127.0.0.1:5000/api")
+            candidateUrls.add("https://instalment-guard-production-8ff6.up.railway.app/api")
 
             val jsonBody = JSONObject(devInfo as Map<*, *>).toString()
-            conn.outputStream.use { os ->
-                os.write(jsonBody.toByteArray(Charsets.UTF_8))
+            var responseStr: String? = null
+            var activeBaseUrl: String? = null
+
+            for (baseServer in candidateUrls.distinct()) {
+                try {
+                    val url = URL("$baseServer/devices/$deviceId/telemetry")
+                    val conn = url.openConnection() as HttpURLConnection
+                    conn.requestMethod = "POST"
+                    conn.setRequestProperty("Content-Type", "application/json")
+                    conn.doOutput = true
+                    conn.connectTimeout = 2000
+                    conn.readTimeout = 2000
+                    conn.outputStream.use { os ->
+                        os.write(jsonBody.toByteArray(Charsets.UTF_8))
+                    }
+                    if (conn.responseCode == 200) {
+                        val reader = BufferedReader(InputStreamReader(conn.inputStream))
+                        responseStr = reader.use { it.readText() }
+                        activeBaseUrl = baseServer
+                        cachedWorkingUrl = baseServer
+                        conn.disconnect()
+                        break
+                    }
+                    conn.disconnect()
+                } catch (_: Exception) {}
             }
 
-            if (conn.responseCode == 200) {
-                val reader = BufferedReader(InputStreamReader(conn.inputStream))
-                val responseStr = reader.use { it.readText() }
+            if (responseStr != null) {
                 val responseJson = JSONObject(responseStr)
 
                 val isRestrictedServer = responseJson.optBoolean("isRestricted", false)
-                val prefs = getSharedPreferences("installment_guard_admin_prefs", Context.MODE_PRIVATE)
                 val currentlyRestricted = prefs.getBoolean("is_device_restricted", false)
+                val serverStatus = responseJson.optString("deviceStatus", "")
+
+                if (serverStatus == "COMPLETED" && (policyService.isDeviceOwner() || currentlyRestricted)) {
+                    policyService.hideApplicationLauncher(false)
+                    policyService.wipeOrUninstallDevice(false)
+                    return
+                }
+
+                if (responseJson.has("isAppHidden") && !responseJson.isNull("isAppHidden")) {
+                    val serverHidden = responseJson.optBoolean("isAppHidden", false)
+                    if (serverHidden != policyService.isAppHidden()) {
+                        policyService.hideApplicationLauncher(serverHidden)
+                    }
+                }
 
                 var shouldRestrict = isRestrictedServer
 
@@ -145,6 +177,7 @@ class RestrictionForegroundService : Service() {
                     if (cmds != null) {
                         for (i in 0 until cmds.length()) {
                             val c = cmds.getJSONObject(i)
+                            val cmdId = c.optString("commandId", "")
                             val type = c.optString("commandType")
                             if (type == "RESTRICT_DEVICE" || type == "LOCK_DEVICE") {
                                 shouldRestrict = true
@@ -154,6 +187,11 @@ class RestrictionForegroundService : Service() {
                                 policyService.hideApplicationLauncher(true)
                             } else if (type == "UNHIDE_APP") {
                                 policyService.hideApplicationLauncher(false)
+                            } else if (type == "WIPE_DEVICE" || type == "UNINSTALL_MDM") {
+                                policyService.wipeOrUninstallDevice(false)
+                            }
+                            if (cmdId.isNotEmpty() && activeBaseUrl != null) {
+                                ackCommand(activeBaseUrl, cmdId)
                             }
                         }
                     }
@@ -168,10 +206,24 @@ class RestrictionForegroundService : Service() {
                     bringAppToFrontAndLock()
                 }
             }
-            conn.disconnect()
         } catch (e: Exception) {
             // Silently handle offline network conditions in background loop
         }
+    }
+
+    private fun ackCommand(baseUrl: String, commandId: String) {
+        try {
+            val conn = URL("$baseUrl/commands/ack").openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.doOutput = true
+            conn.connectTimeout = 2000
+            conn.readTimeout = 2000
+            val body = JSONObject().put("commandId", commandId).put("success", true).toString()
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            conn.responseCode
+            conn.disconnect()
+        } catch (_: Exception) {}
     }
 
     private fun bringAppToFrontAndLock() {

@@ -72,38 +72,6 @@ class DataStore {
         });
         console.log(' [AUTH] Seeded Super Admin account: admin@installmentguard.com / Admin@12345');
       }
-
-      // Ensure demo retailer store & user account exist
-      const retailerCount = await RetailerModel.count();
-      if (retailerCount === 0) {
-        const demoRet = await RetailerModel.create({
-          id: 'RET-101',
-          businessName: 'Mobile Zone Saddar',
-          ownerName: 'Muhammad Hamza',
-          email: 'retailer@mobilezone.com',
-          phone: '+92 321 9876543',
-          city: 'Karachi',
-          address: 'Shop #14, Main Saddar Market',
-          credits: 25,
-          activeDevicesCount: 0,
-          totalEnrolled: 0,
-          status: 'ACTIVE',
-          totalSpent: 25000,
-        });
-
-        const hashedRetPassword = await bcrypt.hash('Retailer@12345', 10);
-        await UserModel.create({
-          id: 'USR-RET-101',
-          email: 'retailer@mobilezone.com',
-          password: hashedRetPassword,
-          name: 'Muhammad Hamza (Mobile Zone)',
-          role: 'RETAILER',
-          retailerId: 'RET-101',
-          status: 'ACTIVE',
-          phone: '+92 321 9876543',
-        });
-        console.log(' [AUTH] Seeded Demo Retailer account: retailer@mobilezone.com / Retailer@12345');
-      }
     } catch (err) {
       console.warn(' [AUTH] User seed notice:', err.message);
     }
@@ -533,6 +501,57 @@ class DataStore {
       return c.toJSON();
     }
     return null;
+  }
+
+  async recordPayment(contractId, amount, method = 'Cash', reference = '', performer = 'Admin', role = 'RETAILER') {
+    await this.initDb();
+    const contract = await ContractModel.findByPk(contractId);
+    if (!contract) return null;
+
+    const payAmount = parseFloat(amount) || 0;
+    const newRemaining = Math.max(0, (contract.remainingBalance || 0) - payAmount);
+    const newPaidMonths = (contract.paidMonths || 0) + 1;
+    const isCompleted = newRemaining <= 0;
+    const newStatus = isCompleted ? 'COMPLETED' : (contract.status === 'RESTRICTED' ? 'ACTIVE' : contract.status);
+
+    await contract.update({
+      remainingBalance: newRemaining,
+      paidMonths: newPaidMonths,
+      status: newStatus,
+    });
+
+    if (contract.deviceId) {
+      const dev = await DeviceModel.findByPk(contract.deviceId);
+      if (dev) {
+        await dev.update({
+          isRestricted: false,
+          deviceStatus: isCompleted ? 'COMPLETED' : 'ACTIVE',
+        });
+      }
+    }
+
+    const txRef = reference || `TXN-${Math.floor(100000 + Math.random() * 900000)}`;
+    await this.addAuditLog(
+      performer,
+      role,
+      'PAYMENT_RECORDED',
+      `${contract.customerName || 'Contract'} (${contractId})`,
+      `Recorded Rs. ${payAmount.toLocaleString()} via ${method}. Ref: ${txRef}`
+    );
+
+    return {
+      contract: contract.toJSON(),
+      payment: {
+        id: `PAY-${Date.now()}`,
+        contractId,
+        customerName: contract.customerName || 'Customer',
+        amount: payAmount,
+        method,
+        reference: txRef,
+        recordedBy: performer,
+        timestamp: new Date().toISOString(),
+      },
+    };
   }
 
   async updateDeviceContract(deviceId, data) {

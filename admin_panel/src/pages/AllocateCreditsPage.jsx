@@ -11,7 +11,7 @@ export const AllocateCreditsPage = () => {
   const { retailers, allocateCredits } = useAuth();
   const { showToast } = useToast();
 
-  const retailer = retailers.find((r) => r.id === retailerId) || retailers[0];
+  const retailer = retailers.find((r) => r.id === retailerId);
   const [addCredits, setAddCredits] = useState('10');
   const [reason, setReason] = useState('Bulk License Purchase');
   const [loading, setLoading] = useState(false);

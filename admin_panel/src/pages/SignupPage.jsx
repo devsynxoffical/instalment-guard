@@ -81,11 +81,13 @@ export const SignupPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 relative font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 relative overflow-hidden font-sans">
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-amber-400/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-slate-900/10 rounded-full blur-3xl pointer-events-none"></div>
       <div className="max-w-lg w-full bg-white p-8 rounded-3xl border border-slate-200 shadow-xl relative z-10 space-y-6">
         {/* Header Branding */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center p-3.5 bg-teal-700 text-white rounded-2xl shadow-lg shadow-teal-700/25 mb-1">
+          <div className="inline-flex items-center justify-center p-3.5 bg-slate-900 text-amber-400 rounded-2xl shadow-lg shadow-slate-900/25 mb-1">
             <ShieldCheck className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">INSTALLMENT GUARD</h1>
@@ -215,17 +217,17 @@ export const SignupPage = () => {
               id="terms"
               checked={agreeTerms}
               onChange={(e) => setAgreeTerms(e.target.checked)}
-              className="w-4 h-4 rounded text-teal-700 cursor-pointer"
+              className="w-4 h-4 rounded accent-amber-500 cursor-pointer"
             />
             <label htmlFor="terms" className="cursor-pointer">
-              I agree to the <span className="text-teal-700 font-semibold">Terms and Conditions</span>
+              I agree to the <span className="text-amber-600 font-semibold">Terms and Conditions</span>
             </label>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-md shadow-teal-700/20 flex items-center justify-center gap-2 transition-all mt-2"
+            className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-semibold text-sm shadow-md shadow-slate-900/20 flex items-center justify-center gap-2 transition-all mt-2"
           >
             {loading ? (
               'Creating Account...'
@@ -239,7 +241,7 @@ export const SignupPage = () => {
 
         <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-600">
           Already have an account?{' '}
-          <Link to="/login" className="text-teal-700 font-bold hover:underline">
+          <Link to="/login" className="text-amber-600 hover:text-amber-700 font-bold hover:underline">
             Login
           </Link>
         </div>

@@ -98,80 +98,43 @@ export const retailerService = {
     }
   },
 
-  // Allocate Credits (Atomic Transaction)
+  // Allocate Credits (Atomic Transaction via Node.js Backend)
   async allocateCredits(retailerId, count, reason = 'Super Admin Allocation', performerName = 'Super Admin') {
-    try {
-      await runTransaction(db, async (transaction) => {
-        const retailerRef = doc(db, 'retailers', retailerId);
-        const retailerDoc = await transaction.get(retailerRef);
-
-        if (!retailerDoc.exists()) {
-          throw new Error('Retailer does not exist!');
-        }
-
-        const currentCredits = retailerDoc.data().credits || 0;
-        const newBalance = currentCredits + count;
-        const currentSpent = retailerDoc.data().totalSpent || 0;
-
-        transaction.update(retailerRef, {
-          credits: newBalance,
-          totalSpent: currentSpent + count * 1000,
-          updatedAt: serverTimestamp(),
-        });
-
-        // Credit transaction document
-        const txRef = doc(collection(db, 'creditTransactions'));
-        transaction.set(txRef, {
-          txId: txRef.id,
-          retailerId,
-          type: 'ALLOCATED',
-          amount: count,
-          balanceBefore: currentCredits,
-          balanceAfter: newBalance,
-          reason,
-          createdBy: performerName,
-          createdAt: serverTimestamp(),
-        });
-      });
-
-      // Audit Log
-      await auditService.addLog({
+    const res = await fetch(`${BACKEND_API}/retailers/credits`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        retailerId,
+        amount: count,
         performer: performerName,
-        role: 'SUPER_ADMIN',
-        action: 'CREDITS_ALLOCATED',
-        target: retailerId,
-        details: `Allocated +${count} credits. Reason: ${reason}`,
-      });
+        reason,
+      }),
+    });
 
-      return true;
-    } catch (error) {
-      console.error('Allocate Credits Error:', error);
-      throw error;
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Failed to allocate credits');
     }
+    return data.data;
   },
 
-  // Toggle Retailer Status (Activate / Suspend)
+  // Toggle Retailer Status (Activate / Suspend via Node.js Backend)
   async toggleRetailerStatus(retailerId, newStatus, performerName = 'Super Admin') {
-    try {
-      const retailerRef = doc(db, 'retailers', retailerId);
-      await updateDoc(retailerRef, {
+    const res = await fetch(`${BACKEND_API}/retailers/toggle-status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        retailerId,
         status: newStatus,
-        updatedAt: serverTimestamp(),
-      });
-
-      await auditService.addLog({
         performer: performerName,
-        role: 'SUPER_ADMIN',
-        action: 'UPDATE_RETAILER_STATUS',
-        target: retailerId,
-        details: `Status changed to ${newStatus}`,
-      });
+      }),
+    });
 
-      return newStatus;
-    } catch (error) {
-      console.error('Toggle Retailer Status Error:', error);
-      throw error;
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Failed to update retailer status');
     }
+    return data.data?.status || newStatus;
   },
 
   // Delete Retailer

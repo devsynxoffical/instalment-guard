@@ -8,9 +8,9 @@ export const ProfilePage = () => {
   const { role, userProfile, activeRetailer, resetPassword } = useAuth();
   const { showToast } = useToast();
 
-  const [name, setName] = useState(userProfile?.name || activeRetailer?.ownerName || 'Muhammad Tariq');
-  const [phone, setPhone] = useState(userProfile?.phone || activeRetailer?.phone || '+92 300 1234567');
-  const [businessName, setBusinessName] = useState(activeRetailer?.businessName || 'Mobile Zone Saddar');
+  const [name, setName] = useState(userProfile?.name || activeRetailer?.ownerName || '');
+  const [phone, setPhone] = useState(userProfile?.phone || activeRetailer?.phone || '');
+  const [businessName, setBusinessName] = useState(activeRetailer?.businessName || '');
   const [loading, setLoading] = useState(false);
 
   const handleSaveProfile = (e) => {

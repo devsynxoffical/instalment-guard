@@ -46,14 +46,15 @@ class BootReceiver : BroadcastReceiver() {
                     }
                 }
 
-                if (policyService.isDeviceRestricted()) {
-                    Log.i(TAG, "Device is restricted. Starting RestrictionForegroundService on boot.")
-                    try {
-                        RestrictionForegroundService.startService(context)
+                // Always start background foreground sync service on boot so hide/unhide, lock, and location stay active
+                try {
+                    RestrictionForegroundService.startService(context)
+                    if (policyService.isDeviceRestricted()) {
+                        Log.i(TAG, "Device is restricted. Enforcing lock on boot.")
                         policyService.applyDeviceRestriction(true)
-                    } catch (e: Throwable) {
-                        Log.e(TAG, "Failed starting restriction service on boot: ${e.message}")
                     }
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Failed starting foreground service on boot: ${e.message}")
                 }
 
                 scheduleHeartbeat(context)

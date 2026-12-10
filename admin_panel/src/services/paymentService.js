@@ -3,17 +3,17 @@ import {
   doc,
   getDocs,
   onSnapshot,
-  runTransaction,
-  serverTimestamp,
   query,
   where,
   orderBy,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { auditService } from './auditService';
+import { API_BASE_URL } from '../config/api';
+
+const BACKEND_API = `${API_BASE_URL}/api`;
 
 export const paymentService = {
-  // Record Customer Payment (Atomic Transaction)
+  // Record Customer Payment (via Node.js Backend)
   async recordPayment(
     contractId,
     amount,
@@ -22,78 +22,24 @@ export const paymentService = {
     performerName = 'Admin',
     role = 'RETAILER'
   ) {
-    try {
-      let updatedContract = null;
-      let paymentRecord = null;
-
-      await runTransaction(db, async (transaction) => {
-        const contractRef = doc(db, 'contracts', contractId);
-        const contractSnap = await transaction.get(contractRef);
-
-        if (!contractSnap.exists()) {
-          throw new Error(`Contract ${contractId} not found.`);
-        }
-
-        const contract = contractSnap.data();
-        const payAmount = parseFloat(amount) || 0;
-        const newRemaining = Math.max(0, (contract.remainingBalance || 0) - payAmount);
-        const newPaidMonths = (contract.paidMonths || 0) + 1;
-        const newStatus = newRemaining === 0 ? 'COMPLETED' : 'ACTIVE';
-
-        // Update Contract Document
-        transaction.update(contractRef, {
-          remainingBalance: newRemaining,
-          paidMonths: newPaidMonths,
-          status: newStatus,
-          updatedAt: serverTimestamp(),
-        });
-
-        // Update Device Status if applicable
-        if (contract.deviceId) {
-          const devRef = doc(db, 'devices', contract.deviceId);
-          const devSnap = await transaction.get(devRef);
-          if (devSnap.exists()) {
-            transaction.update(devRef, {
-              isRestricted: false,
-              deviceStatus: newStatus === 'COMPLETED' ? 'COMPLETED' : 'ACTIVE',
-              updatedAt: serverTimestamp(),
-            });
-          }
-        }
-
-        // Create Payment Document
-        const paymentRef = doc(collection(db, 'payments'));
-        paymentRecord = {
-          paymentId: paymentRef.id,
-          contractId,
-          customerName: contract.customerName || 'Customer',
-          retailerId: contract.retailerId || '',
-          amount: payAmount,
-          method,
-          reference: reference || `REF-${Math.floor(100000 + Math.random() * 900000)}`,
-          paymentDate: new Date().toISOString(),
-          recordedBy: performerName,
-          createdAt: serverTimestamp(),
-        };
-
-        transaction.set(paymentRef, paymentRecord);
-        updatedContract = { ...contract, remainingBalance: newRemaining, status: newStatus };
-      });
-
-      // Audit Log
-      await auditService.addLog({
-        performer: performerName,
+    const res = await fetch(`${BACKEND_API}/payments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contractId,
+        amount,
+        method,
+        reference,
+        performerName,
         role,
-        action: 'RECORD_PAYMENT',
-        target: `${contractId} (${updatedContract.customerName})`,
-        details: `Received payment of Rs. ${amount} via ${method}. Remaining Balance: Rs. ${updatedContract.remainingBalance}`,
-      });
+      }),
+    });
 
-      return paymentRecord;
-    } catch (error) {
-      console.error('Record Payment Error:', error);
-      throw error;
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Failed to record payment');
     }
+    return data.data;
   },
 
   // Fetch Payments History

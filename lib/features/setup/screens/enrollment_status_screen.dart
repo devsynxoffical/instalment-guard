@@ -94,6 +94,9 @@ class _EnrollmentStatusScreenState extends State<EnrollmentStatusScreen> {
       );
 
       await _backendService.registerDevice(record);
+      // Auto-hide app launcher icon after setup completes and sync state to backend
+      await _deviceService.hideApplicationLauncher(hide: true);
+      await _deviceService.syncDeviceStatus();
       await Future.delayed(const Duration(milliseconds: 900));
 
       if (!mounted) return;

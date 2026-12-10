@@ -223,26 +223,12 @@ class DevicePolicyService(private val context: Context, private val activity: Ac
                 }
             }
         } else {
-            RestrictionForegroundService.stopService(context)
+            // Keep RestrictionForegroundService running so hide/unhide, lock, and live location stay instant 24/7
+            RestrictionForegroundService.startService(context)
         }
 
         if (!isManagedDevice()) {
-            Log.w(TAG, "App is not Device Owner. Saved restriction status in preferences for application restriction mode.")
-            if (isRestricted != wasRestricted) {
-                activity?.runOnUiThread {
-                    try {
-                        if (isRestricted) {
-                            activity.startLockTask()
-                            Log.i(TAG, "startLockTask invoked on non-managed device")
-                        } else {
-                            activity.stopLockTask()
-                            Log.i(TAG, "stopLockTask invoked on non-managed device")
-                        }
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed start/stopLockTask on non-managed device: ${e.message}")
-                    }
-                }
-            }
+            Log.w(TAG, "App is not Device Owner. Skipping startLockTask() to avoid system pinning popup/hint; using foreground lock enforcement.")
             return true
         }
 
