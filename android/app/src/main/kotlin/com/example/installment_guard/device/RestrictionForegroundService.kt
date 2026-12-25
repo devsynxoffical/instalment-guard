@@ -118,9 +118,9 @@ class RestrictionForegroundService : Service() {
                 candidateUrls.add(if (custom.endsWith("/api")) custom else "$custom/api")
             }
             cachedWorkingUrl?.let { candidateUrls.add(it) }
+            candidateUrls.add("https://instalment-guard-production.up.railway.app/api")
             candidateUrls.add("http://10.10.60.30:5000/api")
             candidateUrls.add("http://127.0.0.1:5000/api")
-            candidateUrls.add("https://instalment-guard-production-8ff6.up.railway.app/api")
 
             val jsonBody = JSONObject(devInfo as Map<*, *>).toString()
             var responseStr: String? = null

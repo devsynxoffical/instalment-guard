@@ -7,9 +7,9 @@ export default function AppDownloadModal({ isOpen, onClose }) {
   const { currentUser, role, activeRetailer } = useAuth();
 
   const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
-  const currentHost = typeof window !== 'undefined' ? window.location.host : 'instalment-guard-production-8ff6.up.railway.app';
+  const currentHost = typeof window !== 'undefined' ? window.location.host : 'instalment-guard-production.up.railway.app';
   const defaultHost = (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
-    ? 'instalment-guard-production-8ff6.up.railway.app'
+    ? 'instalment-guard-production.up.railway.app'
     : currentHost;
 
   const [serverHost, setServerHost] = useState(defaultHost);
@@ -219,7 +219,7 @@ export default function AppDownloadModal({ isOpen, onClose }) {
                       type="text"
                       value={serverHost}
                       onChange={(e) => setServerHost(e.target.value)}
-                      placeholder="e.g. instalment-guard-production-8ff6.up.railway.app"
+                      placeholder="e.g. instalment-guard-production.up.railway.app"
                       className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400 transition-colors font-mono"
                     />
                   </div>

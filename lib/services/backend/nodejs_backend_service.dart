@@ -15,8 +15,8 @@ class NodeJsBackendService implements BackendService {
   factory NodeJsBackendService() => _instance;
   NodeJsBackendService._internal();
 
-  // Local PC LAN IP as primary default (with USB adb reverse & cloud fallback)
-  String _baseUrl = 'http://10.10.60.30:5000/api';
+  // Live Railway Cloud Backend URL as primary default (with local LAN/USB fallback)
+  String _baseUrl = 'https://instalment-guard-production.up.railway.app/api';
   final DeviceManagementService _deviceService = DeviceManagementService();
 
   void setBaseUrl(String url) {
@@ -31,11 +31,11 @@ class NodeJsBackendService implements BackendService {
       urls.add(custom.endsWith('/api') ? custom : '$custom/api');
     }
     urls.add(_baseUrl);
+    urls.add('https://instalment-guard-production.up.railway.app/api');
     urls.add('http://10.10.60.30:5000/api');
     urls.add('http://127.0.0.1:5000/api');
     urls.add('http://localhost:5000/api');
     urls.add('http://10.0.2.2:5000/api');
-    urls.add('https://instalment-guard-production-8ff6.up.railway.app/api');
     return urls.toSet().toList();
   }
 

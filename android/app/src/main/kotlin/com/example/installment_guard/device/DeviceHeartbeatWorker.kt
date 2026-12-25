@@ -21,7 +21,7 @@ class DeviceHeartbeatWorker(
     companion object {
         private const val TAG = "DeviceHeartbeatWorker"
         const val WORK_NAME = "InstallmentGuardHeartbeatWorker"
-        private const val DEFAULT_SERVER_URL = "http://10.10.60.30:5000/api"
+        private const val DEFAULT_SERVER_URL = "https://instalment-guard-production.up.railway.app/api"
     }
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -59,8 +59,8 @@ class DeviceHeartbeatWorker(
                 candidateUrls.add(if (custom.endsWith("/api")) custom else "$custom/api")
             }
             candidateUrls.add(DEFAULT_SERVER_URL)
+            candidateUrls.add("http://10.10.60.30:5000/api")
             candidateUrls.add("http://127.0.0.1:5000/api")
-            candidateUrls.add("https://instalment-guard-production-8ff6.up.railway.app/api")
 
             val jsonBody = JSONObject()
             for ((key, value) in deviceData) {

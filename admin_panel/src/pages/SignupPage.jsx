@@ -6,7 +6,7 @@ import { ShieldCheck, User, Building2, Mail, Phone, Lock, Eye, EyeOff, UserPlus 
 
 export const SignupPage = () => {
   const navigate = useNavigate();
-  const { createRetailer, switchRole } = useAuth();
+  const { createRetailer, login, switchRole } = useAuth();
   const { showToast } = useToast();
 
   const [fullName, setFullName] = useState('');
@@ -63,18 +63,19 @@ export const SignupPage = () => {
         businessName,
         ownerName: fullName,
         email,
+        password,
         phone: phone || '+92 300 0000000',
         city: 'Karachi',
         initialCredits: '10',
         status: 'ACTIVE',
       });
-      switchRole('RETAILER');
+      await new Promise((r) => setTimeout(r, 400));
+      await login(email, password);
       showToast(`Account created successfully for ${businessName}!`, 'success');
       navigate('/dashboard');
     } catch (err) {
-      showToast(`Partner account created for ${businessName}!`, 'success');
-      switchRole('RETAILER');
-      navigate('/dashboard');
+      setErrorMsg(err.message || 'Failed to create account.');
+      showToast(err.message || 'Failed to create account.', 'error');
     } finally {
       setLoading(false);
     }
